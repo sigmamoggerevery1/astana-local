@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Astana Local — prototype</title>
+<meta name="claude:search" content="A clickable prototype of a city guide website for smaller attractions, free events and local services in Astana. Visitors sign up, search and filter checked listings, save places, open detailed listing pages, browse weekly events, rate the site and preview the companion Telegram bot; business owners register, submit listings and track their check status. Includes a user journey map for both. Steppe-blue and gold city-guide design with an illustrated skyline.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE friendly city guide, plain and trustworthy
+   IDEA a tourist-office map board: checked, dated listings
+   PICTURE layered Astana skyline at dusk with the search over it
+   COLOUR steppe blue #0B4F6C, sky #1FA2C8, Bayterek gold #E0A33E
+   TYPE Manrope 800 / 400; LAYOUT hero, filter bar, card grid, events, form, bot */
+:root{color-scheme:light dark;--bg:light-dark(#f7fafb,#0c1820);--card:light-dark(#fff,#13242e);--ink:light-dark(#122630,#e6f0f4);--mute:light-dark(#5a6f7a,#93a9b4);--blue:#0B4F6C;--sky:#1FA2C8;--gold:#E0A33E;--line:light-dark(#dbe5ea,#22394a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;text-wrap:balance;margin:0}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+button,input,select,textarea{font:inherit;font-size:16px}
+button{cursor:pointer}:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+nav{position:sticky;top:0;z-index:5;background:var(--blue);color:#fff}
+nav .wrap{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px max(5vw,16px)}
+.logo{font-weight:800;font-size:20px;display:flex;align-items:center;gap:8px;margin-right:auto}
+.logo i{width:26px;height:26px;border-radius:50%;background:var(--gold);display:inline-block;box-shadow:inset -6px -4px 0 #b97f22}
+nav a{color:#fff;text-decoration:none;font-weight:600;padding:8px 4px}
+.lang{display:flex;border:1px solid #ffffff55;border-radius:999px;overflow:hidden}
+.lang button{background:none;border:0;color:#fff;padding:6px 12px;min-height:36px}
+.lang button.on{background:var(--gold);color:#13242e;font-weight:800}
+.acct{background:#fff;color:var(--blue);border:0;border-radius:999px;padding:8px 16px;font-weight:800;min-height:40px;white-space:nowrap}
+</style>
+<nav><div class="wrap">
+  <div class="logo"><i></i>Astana Local</div>
+  <a href="#places"><span data-t="nPlaces">Places</span></a><a href="#events"><span data-t="nEvents">Events</span></a><a href="#business"><span data-t="nBiz">For businesses</span></a><a href="#journey"><span data-t="nJourney">Journey map</span></a><a href="#bot"><span data-t="nBot">Telegram bot</span></a>
+  <button class="acct" id="acctBtn">Sign in</button>
+  <div class="lang" role="group" aria-label="Interface language"><button data-l="kz">KZ</button><button data-l="ru">RU</button><button data-l="en" class="on">EN</button></div>
+</div></nav>
+
+<style>
+.hero{background:linear-gradient(#0B4F6C,#1b6f8f 60%,#2a86a3);color:#fff;position:relative;overflow:hidden;padding-bottom:0}
+.hero .wrap{position:relative;z-index:2;display:grid;gap:18px;padding-bottom:clamp(160px,18vw,210px)}
+.hero h1{font-size:clamp(32px,5vw,52px);max-width:16ch}
+.hero p{max-width:56ch;margin:0;color:#d8eef5;font-size:17px}
+.search{display:flex;gap:8px;background:#fff;border-radius:14px;padding:6px;max-width:640px;box-shadow:0 10px 30px #0004}
+.search input{flex:1;border:0;padding:12px;color:#122630;background:none;outline:none}
+.search button{background:var(--gold);border:0;border-radius:10px;padding:0 20px;font-weight:800;color:#13242e;min-height:46px}
+.sky{position:absolute;left:0;right:0;bottom:0;width:100%;height:clamp(140px,20vw,240px);z-index:1}
+.stats{display:flex;gap:22px;flex-wrap:wrap;font-size:14px;color:#cfe8f0}.stats b{color:#fff;font-size:18px;display:block}
+</style>
+<header class="band hero">
+  <div class="wrap">
+    <h1 data-t="h1">Small places, free events, checked this week</h1>
+    <p data-t="sub">The smaller side of Astana that big maps miss — every listing checked against the venue's own page, with the date we last looked.</p>
+    <form class="search" id="sform"><input id="q" data-tp="searchPh" placeholder="Search museums, cafés, free concerts…" aria-label="Search"><button data-t="go">Search</button></form>
+    <div class="stats"><span><b id="nList">0</b><span data-t="stList">checked listings</span></span><span><b>3</b><span data-t="stLang">languages</span></span><span><b><span data-t="stWeekly">Weekly</span></b><span data-t="stRe">re-checks</span></span></div>
+  </div>
+  <svg class="sky" viewBox="0 0 1200 240" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <circle cx="980" cy="70" r="34" fill="#E0A33E" opacity=".9"/>
+    <g fill="#2f7f9c"><rect x="40" y="120" width="60" height="120"/><rect x="110" y="90" width="44" height="150"/><rect x="760" y="100" width="56" height="140"/><rect x="1080" y="110" width="70" height="130"/></g>
+    <path d="M330 240 L420 92 L510 240Z" fill="#3a90ab"/><path d="M420 92 L510 240 L470 240Z" fill="#2c7a95"/>
+    <g fill="#174f66"><rect x="0" y="170" width="1200" height="70"/><rect x="180" y="140" width="80" height="100"/><rect x="560" y="150" width="120" height="90"/><rect x="860" y="130" width="90" height="110"/></g>
+    <rect x="639" y="80" width="12" height="150" fill="#f3f7f8"/><path d="M630 230 L645 70 L660 230Z" fill="#e6eef1" opacity=".5"/>
+    <circle cx="645" cy="64" r="20" fill="#E0A33E"/><circle cx="639" cy="58" r="6" fill="#f5d08a"/>
+    <rect x="0" y="222" width="1200" height="18" fill="#0f3f53"/>
+  </svg>
+</header>
+
+
+<dialog id="auth"><div class="dh" style="background:var(--blue)"><h3 id="authT">Create your account</h3><div style="color:#d8eef5"><span data-t="aSub">Free · takes a minute</span></div></div>
+  <form class="db" id="authF">
+    <div class="chips" id="authTabs"><button type="button" class="chip on" data-m="up"><span data-t="aSignUp">Sign up</span></button><button type="button" class="chip" data-m="in"><span data-t="aLogIn">Log in</span></button></div>
+    <fieldset id="roleF" style="border:0;padding:0;margin:0;display:grid;gap:8px"><legend class="lbl" style="padding:0"><span data-t="aRole">I am…</span></legend>
+      <label style="flex-direction:row;display:flex;gap:8px;align-items:center;font-weight:600"><input type="radio" name="role" value="visitor" checked><span data-t="aVis"> A visitor or resident — save places, get the Friday events message</span></label>
+      <label style="flex-direction:row;display:flex;gap:8px;align-items:center;font-weight:600"><input type="radio" name="role" value="business"><span data-t="aBus"> A business owner — add and update my listings</span></label></fieldset>
+    <label id="nameL"><span data-t="aName">Name</span><input id="an" autocomplete="off" style="border:1px solid var(--line);border-radius:10px;padding:11px;background:var(--bg);color:var(--ink)"></label>
+    <label><span data-t="aEmail">Email</span><input id="ae" type="email" required autocomplete="off" style="border:1px solid var(--line);border-radius:10px;padding:11px;background:var(--bg);color:var(--ink)"></label>
+    <label><span data-t="aPass">Password</span><input id="ap" type="password" required minlength="6" autocomplete="off" style="border:1px solid var(--line);border-radius:10px;padding:11px;background:var(--bg);color:var(--ink)"></label>
+    <label style="flex-direction:row;display:flex;gap:8px;align-items:center;font-weight:400" id="consL"><input type="checkbox" id="ac" checked><span data-t="aCons"> I agree to the privacy note: email only, deleted on request (Law No. 94-V on personal data)</span></label>
+    <p class="tag" style="margin:0"><span data-t="aNote">Prototype: nothing is sent and the password is never stored. Or continue with Telegram — planned.</span></p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="authGo">Create account</button><button type="button" class="btn ghost" id="authX"><span data-t="aCancel">Cancel</span></button></div>
+  </form></dialog>
+
+<style>
+#account{display:none;background:light-dark(#eef6f9,#0f2029)}
+#account.on{display:block}
+.acgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:16px}
+@media(max-width:800px){.acgrid{grid-template-columns:1fr}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;display:grid;gap:10px;align-content:start}
+.li{display:flex;justify-content:space-between;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0;flex-wrap:wrap}
+.st{font-size:12px;font-weight:800;border-radius:999px;padding:4px 10px;white-space:nowrap}
+.st.p{background:#fff2d6;color:#8a5a00}.st.ok{background:#dff5e8;color:#11633e}.st.r{background:#fde4e1;color:#9b2c1f}
+</style>
+<section class="band" id="account"><div class="wrap">
+  <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:end"><h2 style="font-size:clamp(26px,3vw,34px)" id="acH">My account</h2><button class="btn ghost" id="signOut"><span data-t="signOut">Sign out</span></button></div>
+  <div class="acgrid" id="acBody"></div>
+  <p class="note"><span data-t="acNote">Prototype account — kept only in this browser.</span></p>
+</div></section>
+
+<style>
+#places .top{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+#places h2,#events h2,#business h2,#bot h2{font-size:clamp(26px,3vw,34px)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;min-height:40px}
+.chip.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;position:relative}
+.card .open{all:unset;cursor:pointer;display:flex;flex-direction:column;width:100%;color:var(--ink)}.card .open:focus-visible{outline:3px solid var(--gold)}
+.fav{position:absolute;top:10px;right:10px;width:40px;height:40px;border-radius:50%;border:0;background:#ffffffe6;color:#c0392b;font-size:20px;line-height:1}
+.fav.on{background:#c0392b;color:#fff}
+.card .pic{height:110px;display:grid;place-items:center;font-size:40px;font-weight:800;color:#fff}
+.card .b{padding:14px 16px;display:grid;gap:6px;width:100%}
+.tag{font-size:13px;color:var(--mute)}.free{color:#1c8a5a;font-weight:800}
+.chk{font-size:13px;display:flex;gap:6px;align-items:center;color:var(--mute)}.chk::before{content:"";width:9px;height:9px;border-radius:50%;background:#2fb57a}
+.chk.old::before{background:var(--gold)}
+.empty{padding:30px;border:1px dashed var(--line);border-radius:16px;text-align:center;color:var(--mute)}
+.note{font-size:13px;color:var(--mute);margin-top:12px}
+</style>
+<section class="band" id="places"><div class="wrap">
+  <div class="top"><h2 data-t="places">Places to go</h2>
+    <div class="chips" id="cats"></div></div>
+  <div class="chips" style="margin-bottom:16px"><button class="chip" id="freeOnly"><span data-t="freeOnly">Free only</span></button></div>
+  <div class="grid" id="grid"></div>
+  <p class="note"><span data-t="sampleL">Sample listings for the prototype — names, hours and dates are illustrative.</span></p>
+</div></section>
+
+<style>
+dialog{border:0;border-radius:18px;padding:0;max-width:min(560px,94vw);width:100%;background:var(--card);color:var(--ink);box-shadow:0 20px 60px #0006}
+dialog::backdrop{background:#0b1f2a99}
+.dh{padding:22px;color:#fff}.dh h3{font-size:28px}
+.db{padding:20px 22px;display:grid;gap:10px}
+.row{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:8px}
+.row span:first-child{color:var(--mute)}
+.btn{background:var(--blue);color:#fff;border:0;border-radius:10px;padding:12px 18px;font-weight:800;min-height:44px;text-decoration:none;display:inline-block;text-align:center}
+.btn.ghost{background:none;color:var(--ink);border:1px solid var(--line)}
+</style>
+<dialog id="dlg"><div class="dh" id="dh"><h3 id="dt"></h3><div id="dcat"></div></div>
+  <div class="db"><div id="drows"></div><p id="ddesc" style="margin:0"></p>
+  <svg id="dmap" viewBox="0 0 400 120" style="width:100%;height:120px;border-radius:12px;background:light-dark(#e7f0f3,#0f2430)" aria-label="Location sketch"></svg>
+  <p class="tag" style="margin:0"><span data-t="mapNote">Map sketch only — the live site links to 2GIS for directions.</span></p>
+  <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" id="dlink" href="#"><span data-t="official">Official page ↗</span></a><button class="btn ghost" id="dsave">♡ Save</button><a class="btn ghost" id="dtg" href="#" target="_blank" rel="noopener"></a><button class="btn ghost" id="dcopy"><span data-t="copy">Copy link</span></button><button class="btn ghost" id="dreport"><span data-t="report">Report wrong info</span></button><button class="btn ghost" id="dclose"><span data-t="close">Close</span></button></div>
+  <p id="dmsg" class="tag" style="margin:0"></p></div></dialog>
+
+
+<style>
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:18px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.step b{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--gold);color:#13242e;margin-bottom:8px}
+</style>
+<section class="band" id="how"><div class="wrap">
+  <h2 style="font-size:clamp(26px,3vw,34px)"><span data-t="howH">How we check every listing</span></h2>
+  <div class="steps">
+    <div class="step"><b>1</b><h3 style="font-size:18px"><span data-t="how1h">Compare two sources</span></h3><p class="tag"><span data-t="how1p">Hours and prices are checked against the venue's own page and 2GIS. If they differ, we call.</span></p></div>
+    <div class="step"><b>2</b><h3 style="font-size:18px"><span data-t="how2h">Date it</span></h3><p class="tag"><span data-t="how2p">Each listing shows the day it was last checked. Green: this week. Amber: due for a re-check.</span></p></div>
+    <div class="step"><b>3</b><h3 style="font-size:18px"><span data-t="how3h">Re-check weekly</span></h3><p class="tag"><span data-t="how3p">During the pilot every listing is re-checked each week, and 20 random ones are audited for accuracy.</span></p></div>
+    <div class="step"><b>4</b><h3 style="font-size:18px"><span data-t="how4h">Let owners fix it</span></h3><p class="tag"><span data-t="how4p">Business owners update their own details; every change is checked within 2 working days.</span></p></div>
+  </div>
+</div></section>
+
+<style>
+#events{background:light-dark(#eaf3f6,#10202a)}
+.days{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+.ev{display:grid;grid-template-columns:8.5em minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px}
+.ev .t{font-size:22px;font-weight:800;color:var(--blue);white-space:nowrap}
+:root[data-theme=dark] .ev .t{color:var(--sky)}
+@media(max-width:600px){.ev{grid-template-columns:minmax(0,1fr);gap:4px}.ev .t{font-size:18px}.ev .p{grid-column:auto}}
+</style>
+<section class="band" id="events"><div class="wrap">
+  <h2 data-t="events">This week's free and community events</h2>
+  <div class="days" id="days"></div>
+  <div id="evlist"></div>
+  <p class="note"><span data-t="evNote">Sample events. In the real site organisers submit events through the business form and each is checked before it is published.</span></p>
+</div></section>
+
+<style>
+#business .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:32px;align-items:start}
+@media(max-width:800px){#business .wrap{grid-template-columns:1fr}}
+form.biz{display:grid;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+label{display:grid;gap:4px;font-weight:600;font-size:14px}
+form.biz input,form.biz select,form.biz textarea{border:1px solid var(--line);border-radius:10px;padding:11px;background:var(--bg);color:var(--ink)}
+.ok{background:#e3f6ec;color:#11633e;border-radius:12px;padding:14px;display:none}
+:root[data-theme=dark] .ok{background:#123326;color:#9fe0bf}
+</style>
+<section class="band" id="business"><div class="wrap">
+  <div><h2 data-t="biz">Run a small place? Keep your details right</h2>
+    <p data-th="bizP">Add your venue or event for free. We check every submission against your own page or a phone call within <b>2 working days</b> and publish it with the date it was checked.</p>
+    <p class="tag"><span data-t="bizTag">No ratings, no booking, no fees. We link to your official page and to Ticketon for tickets.</span></p></div>
+  <form class="biz" id="bizf">
+    <label><span data-t="fName">Venue or event name</span><input required id="bn"></label>
+    <label><span data-t="fCat">Category</span><select id="bc"></select></label>
+    <label><span data-t="fHours">Opening hours or date and time</span><input required data-tp="fHoursPh" placeholder="e.g. Tue–Sun 10:00–19:00"></label>
+    <label><span data-t="fLink">Link to your own page or Instagram</span><input required type="url" placeholder="https://"></label>
+    <label><span data-t="fDesc">Short description (RU or EN)</span><textarea rows="3"></textarea></label>
+    <button class="btn"><span data-t="fSubmit">Submit for checking</span></button>
+    <div class="ok" id="ok" role="status"></div>
+  </form>
+</div></section>
+
+
+<style>
+#journey{background:light-dark(#fff8ec,#1a1a12)}
+.jtabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+.jmap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media(min-width:1100px){.jmap{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(max-width:700px){.jmap{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:78%;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}}
+.stage{scroll-snap-align:start;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:8px;align-content:start}
+.stage .n{font-size:13px;font-weight:800;color:var(--gold)}
+.stage h3{font-size:19px}
+.lbl{font-size:12px;font-weight:800;color:var(--mute);margin-top:4px}
+.feel{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.feel i{display:block;height:100%;background:linear-gradient(90deg,#e07a3e,#E0A33E,#2fb57a)}
+.go{justify-self:start;background:none;border:1px solid var(--line);border-radius:10px;padding:8px 12px;color:var(--ink);min-height:40px}
+</style>
+<section class="band" id="journey"><div class="wrap">
+  <h2 style="font-size:clamp(26px,3vw,34px)"><span data-t="jH">User journey map</span></h2>
+  <p style="max-width:70ch"><span data-t="jP">The steps a visitor and a business owner take through Astana Local, the touchpoint at each step, how they feel, and the problem each step removes. Each stage links to the part of the prototype that delivers it.</span></p>
+  <div class="jtabs" id="jtabs"><button class="chip on" data-j="v"><span data-t="jV">Visitor</span></button><button class="chip" data-j="b"><span data-t="jB">Business owner</span></button></div>
+  <div class="jmap" id="jmap"></div>
+</div></section>
+
+<style>
+#feedback .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:800px){#feedback .wrap{grid-template-columns:1fr}}
+.stars{display:flex;gap:8px}.stars button{width:48px;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:800;font-size:18px}
+.stars button.on{background:var(--gold);color:#13242e;border-color:var(--gold)}
+.meter{height:12px;border-radius:6px;background:var(--line);overflow:hidden}.meter i{display:block;height:100%;background:var(--blue)}
+</style>
+<section class="band" id="feedback"><div class="wrap">
+  <div><h2 style="font-size:clamp(26px,3vw,34px)"><span data-t="fbH">How useful was Astana Local?</span></h2>
+    <p><span data-t="fbP">One anonymous question for the pilot. We do not collect names, phone numbers or locations.</span></p>
+    <form id="fbf" style="display:grid;gap:12px">
+      <div class="stars" id="stars" role="group" aria-label="Score from 1 to 5"></div>
+      <label><span data-t="fbQ">Anything we should add or fix? (optional)</span><textarea id="fbt" rows="3" style="border:1px solid var(--line);border-radius:10px;padding:11px;background:var(--card);color:var(--ink)"></textarea></label>
+      <button class="btn" style="justify-self:start"><span data-t="fbSend">Send feedback</span></button>
+      <div class="ok" id="fbok" role="status"></div>
+    </form></div>
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;display:grid;gap:10px">
+    <h3 style="font-size:18px"><span data-t="fbTarget">Pilot target: average 4.0 from at least 40 answers</span></h3>
+    <div style="font-size:44px;font-weight:800;color:var(--blue)" id="fbavg">4.2</div>
+    <div class="meter"><i id="fbbar" style="width:84%"></i></div>
+    <p class="tag" id="fbn" style="margin:0">Sample: 26 answers so far</p>
+  </div>
+</div></section>
+
+<style>
+#bot .wrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:32px;align-items:center}
+@media(max-width:800px){#bot .wrap{grid-template-columns:1fr}}
+.phone{background:#0f1c23;border-radius:34px;padding:12px;box-shadow:0 20px 50px #0005;max-width:340px;justify-self:center;width:100%}
+.screen{background:#d7e6ee;border-radius:24px;height:520px;display:flex;flex-direction:column;overflow:hidden}
+.tbar{background:#2a7fb0;color:#fff;padding:12px 14px;font-weight:800;display:flex;gap:10px;align-items:center}.tbar i{width:30px;height:30px;border-radius:50%;background:var(--gold)}
+.msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+.m{max-width:85%;padding:9px 12px;border-radius:14px;font-size:14px;line-height:1.4;color:#14232b;background:#fff;white-space:pre-line}
+.m.me{align-self:flex-end;background:#dcf5c6}
+.kb{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px;background:#c9dbe5}
+.kb button{background:#fff;border:0;border-radius:8px;padding:10px 6px;font-size:14px;color:#14232b;min-height:40px}
+</style>
+<section class="band" id="bot"><div class="wrap">
+  <div><h2 data-t="bot">The same listings in Telegram</h2>
+    <p><span data-t="botP">Added after the plan defence: a bot for people who already have Telegram open. Browse by category, open any listing on the site, and get one message every Friday with the weekend's free events.</span></p>
+    <p class="tag"><span data-t="botTag">Try the buttons in the phone, or open the real bot. It shows the same listings, and its buttons open each listing here on the site.</span></p>
+    <p style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" id="botLink" href="https://t.me/AstanaEventsbot" target="_blank" rel="noopener"><span data-t="botOpenBtn">Open the bot in Telegram</span></a><span class="btn ghost" style="cursor:default" id="botHandle">@AstanaEventsbot</span></p></div>
+  <div class="phone"><div class="screen">
+    <div class="tbar"><i></i><span data-t="botName">Astana Local bot</span></div>
+    <div class="msgs" id="msgs"></div>
+    <div class="kb" id="kb"></div>
+  </div></div>
+</div></section>
+
+<style>footer{background:var(--blue);color:#cfe3ea;font-size:14px}footer a{color:#fff}</style>
+<footer class="band"><div class="wrap" style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap">
+  <span><span data-t="foot1">Astana Local · Team 2 · UP 113153 Project Management · prototype, December 2026</span></span>
+  <span><span data-t="foot2">Hosted in Kazakhstan · .kz domain · listings in RU and EN</span></span>
+</div></footer>
+
+<script>
+{
+/* ---------- translations ---------- */
+const T={
+en:{nPlaces:'Places',nEvents:'Events',nBiz:'For businesses',nJourney:'Journey map',nBot:'Telegram bot',signIn:'Sign in',
+ h1:'Small places, free events, checked this week',sub:"The smaller side of Astana that big maps miss — every listing checked against the venue's own page, with the date we last looked.",
+ searchPh:'Search museums, cafés, free concerts…',go:'Search',stList:'checked listings',stLang:'languages',stWeekly:'Weekly',stRe:'re-checks',
+ places:'Places to go',all:'All',freeOnly:'Free only',free:'Free',checked:'Checked',sampleL:'Sample listings for the prototype — names, hours and dates are illustrative.',empty:'Nothing matches yet — try another word or category.',
+ cat_museum:'Museums',cat_food:'Cafés',cat_park:'Parks',cat_craft:'Crafts & markets',cat_service:'Services',cat_other:'Other small businesses',cat_event:'Event',
+ dAddr:'Address',dHours:'Hours',dPrice:'Price',dGet:'Getting there',dAcc:'Accessibility',dLast:'Last checked',dLang:'Languages',due:'due for re-check',bus:'Bus',
+ mapNote:'Map sketch only — the live site links to 2GIS for directions.',official:'Official page ↗',save:'♡ Save',saved:'♥ Saved',copy:'Copy link',report:'Report wrong info',close:'Close',
+ copied:'Link copied.',linkTxt:'Link:',reported:'Thanks — the content lead re-checks this listing within 2 working days.',offMsg:"In the live site this opens the venue's own page.",
+ howH:'How we check every listing',how1h:'Compare two sources',how1p:"Hours and prices are checked against the venue's own page and 2GIS. If they differ, we call.",how2h:'Date it',how2p:'Each listing shows the day it was last checked. Green: this week. Amber: due for a re-check.',how3h:'Re-check weekly',how3p:'During the pilot every listing is re-checked each week, and 20 random ones are audited for accuracy.',how4h:'Let owners fix it',how4p:'Business owners update their own details; every change is checked within 2 working days.',
+ events:"This week's free and community events",evNote:'Sample events. In the real site organisers submit events through the business form and each is checked before it is published.',noEv:'No events that day yet.',freeEntry:'Free entry',
+ days:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+ ev:['Community 5 km run','Student photo exhibition opening','Free jazz evening in the library hall','Guided walk, Botanical Garden','Crafts market opens','Kazakh board games meetup'],
+ biz:'Run a small place? Keep your details right',bizP:'Add your venue or event for free. We check every submission against your own page or a phone call within <b>2 working days</b> and publish it with the date it was checked.',bizTag:'No ratings, no booking, no fees. We link to your official page and to Ticketon for tickets.',
+ fName:'Venue or event name',fCat:'Category',fHours:'Opening hours or date and time',fHoursPh:'e.g. Tue–Sun 10:00–19:00',fLink:'Link to your own page or Instagram',fDesc:'Short description (RU or EN)',fSubmit:'Submit for checking',
+ fOk:'Thanks — "{n}" is in the queue. We check it within 2 working days and publish it with the date checked. (Prototype: nothing is sent.)',
+ jH:'User journey map',jP:'The steps a visitor and a business owner take through Astana Local, the touchpoint at each step, how they feel, and the problem each step removes. Each stage links to the part of the prototype that delivers it.',jV:'Visitor',jB:'Business owner',
+ stage:'Stage',touch:'Touchpoint',feel:'How they feel',solved:'Problem removed',seeIt:'See it →',
+ fbH:'How useful was Astana Local?',fbP:'One anonymous question for the pilot. We do not collect names, phone numbers or locations.',fbQ:'Anything we should add or fix? (optional)',fbSend:'Send feedback',fbTarget:'Pilot target: average 4.0 from at least 40 answers',
+ fbN:'Sample: {n} answers so far · target 40',fbPick:'Pick a score from 1 to 5 first.',fbThanks:'Thank you — your answer counts toward objective O3. (Prototype: kept only in this browser.)',
+ bot:'The same listings in Telegram',botP:"Added after the plan defence: a bot for people who already have Telegram open. Browse by category, open any listing on the site, and get one message every Friday with the weekend's free events.",botTag:"Try the buttons in the phone, or open the real bot. It shows the same listings, and its buttons open each listing here on the site.",botPlanned:'@AstanaEventsbot',botName:'Astana Local bot',botOpenBtn:'Open the bot in Telegram',inTg:'Get it in Telegram ↗',
+ botHi:'Hi! I show checked places and free events in Astana.\nPick a category:',botFree:'Free this weekend',botEvery:"You'll get this list every Friday.",botOpen:'open on site ↗',
+ aUpT:'Create your account',aInT:'Welcome back',aSaveT:'Sign up to save places',aSub:'Free · takes a minute',aSignUp:'Sign up',aLogIn:'Log in',aRole:'I am…',aVis:' A visitor or resident — save places, get the Friday events message',aBus:' A business owner — add and update my listings',
+ aName:'Name',aEmail:'Email',aPass:'Password',aCons:' I agree to the privacy note: email only, deleted on request (Law No. 94-V on personal data)',aNote:'Prototype: nothing is sent and the password is never stored. Or continue with Telegram — planned.',aCreate:'Create account',aCancel:'Cancel',
+ acHi:'Hi, {n} — {r}',rVis:'visitor account',rBus:'business account',signOut:'Sign out',acNote:'Prototype account — kept only in this browser.',
+ savedH:'Saved places ({n})',savedEmpty:'Tap ♡ on any place to keep it here for your trip.',open:'Open',friH:'Friday free-events message',viaTg:'In Telegram (@'+'AstanaEventsbot)',viaEm:'By email to {e}',uiLang:'Interface language',del:'Delete my account and data',savedMsg:'Saved.',
+ myL:'My listings',add:'+ Add a listing',stP:'Pending check',stOk:'Published',stR:'Due for re-check',sent:'sent {t} · checked within 2 working days',lastChk:'last checked {t}',reqUpd:'Request update',
+ howLive:'How your listing goes live',hl1:'1. You submit or edit',hl2:'2. We compare with your page or call you',hl2b:'≤ 2 working days',hl3:'3. Published with the check date',hl4:'4. Re-checked every week in the pilot',
+ listNote:'',foot1:'Astana Local · Team 2 · UP 113153 Project Management · prototype, December 2026',foot2:'Hosted in Kazakhstan · .kz domain · listings in RU and EN',
+ J:{v:[['Discover','Sees a QR card at the hostel reception or a post on Instagram','QR card · Instagram','Big maps show the same famous sights'],['Find','Searches "free" or a category; sees every result with its check date','Search · filters','Conflicting hours on different sites'],['Decide','Opens a listing: hours, price, address, bus, accessibility, last checked','Listing page','Russian-only pages'],['Save & sign up','Saves places for the trip; creates a free account with email','♡ Save · sign-up','Losing track of places found'],['Visit','Goes; if anything was wrong, taps "Report wrong info"','Report button','Arriving at a closed door'],['Return','Gets the Friday free-events message in Telegram; rates the site','Telegram bot · feedback','Not knowing what is on this weekend']],
+    b:[['Discover','Hears about the site from our outreach visit or a QR card','Outreach visit · QR','Being invisible next to big venues'],['Register','Creates a business account in a minute','Sign-up (business)','Long forms and fees'],['Submit','Adds hours, a link to its own page and a short description','Business form','No English page of its own'],['Checked','We compare with its page or call within 2 working days','Status: Pending check','Wrong details published by others'],['Published','Listing goes live with the date checked; visitors see it','Status: Published','Nobody knows it is open'],['Keep current','Gets a re-check reminder; requests an update when hours change','Request update','Old hours staying online']]}},
+ru:{nPlaces:'Места',nEvents:'События',nBiz:'Для бизнеса',nJourney:'Путь пользователя',nBot:'Telegram-бот',signIn:'Войти',
+ h1:'Небольшие места и бесплатные события — проверено на этой неделе',sub:'Та часть Астаны, которую не видно на больших картах. Каждое место сверено с собственной страницей заведения, и указана дата последней проверки.',
+ searchPh:'Музеи, кафе, бесплатные концерты…',go:'Найти',stList:'проверенных мест',stLang:'языка',stWeekly:'Каждую неделю',stRe:'перепроверка',
+ places:'Куда пойти',all:'Все',freeOnly:'Только бесплатно',free:'Бесплатно',checked:'Проверено',sampleL:'Примеры для прототипа — названия, часы и даты условные.',empty:'Ничего не найдено — попробуйте другое слово или категорию.',
+ cat_museum:'Музеи',cat_food:'Кафе',cat_park:'Парки',cat_craft:'Ремёсла и рынки',cat_service:'Услуги',cat_other:'Другой малый бизнес',cat_event:'Событие',
+ dAddr:'Адрес',dHours:'Часы работы',dPrice:'Цена',dGet:'Как добраться',dAcc:'Доступность',dLast:'Последняя проверка',dLang:'Языки',due:'пора перепроверить',bus:'Автобус',
+ mapNote:'Это только схема — на сайте будет ссылка на 2ГИС для маршрута.',official:'Официальная страница ↗',save:'♡ Сохранить',saved:'♥ Сохранено',copy:'Копировать ссылку',report:'Сообщить об ошибке',close:'Закрыть',
+ copied:'Ссылка скопирована.',linkTxt:'Ссылка:',reported:'Спасибо — контент-менеджер перепроверит это место в течение 2 рабочих дней.',offMsg:'На настоящем сайте здесь откроется страница заведения.',
+ howH:'Как мы проверяем каждое место',how1h:'Сверяем два источника',how1p:'Часы и цены сверяются со страницей заведения и с 2ГИС. Если они расходятся — звоним.',how2h:'Ставим дату',how2p:'У каждого места указан день последней проверки. Зелёный — на этой неделе, жёлтый — пора перепроверить.',how3h:'Перепроверяем еженедельно',how3p:'Во время пилота каждое место перепроверяется раз в неделю, а 20 случайных — на точность.',how4h:'Владельцы обновляют сами',how4p:'Владельцы бизнеса сами обновляют данные; каждое изменение проверяется в течение 2 рабочих дней.',
+ events:'Бесплатные события этой недели',evNote:'Примеры событий. На настоящем сайте организаторы присылают события через форму, и каждое проверяется перед публикацией.',noEv:'В этот день событий пока нет.',freeEntry:'Вход свободный',
+ days:['Пн','Вт','Ср','Чт','Пт','Сб','Вс'],
+ ev:['Забег 5 км для всех','Открытие студенческой фотовыставки','Бесплатный джазовый вечер в библиотеке','Экскурсия по Ботаническому саду','Открытие ярмарки ремёсел','Встреча любителей казахских настольных игр'],
+ biz:'У вас небольшое заведение? Держите данные актуальными',bizP:'Добавьте место или событие бесплатно. Мы сверяем каждую заявку с вашей страницей или по телефону в течение <b>2 рабочих дней</b> и публикуем с датой проверки.',bizTag:'Без рейтингов, бронирования и платы. Мы даём ссылку на вашу страницу и на Ticketon для билетов.',
+ fName:'Название места или события',fCat:'Категория',fHours:'Часы работы или дата и время',fHoursPh:'например, Вт–Вс 10:00–19:00',fLink:'Ссылка на вашу страницу или Instagram',fDesc:'Короткое описание (RU или EN)',fSubmit:'Отправить на проверку',
+ fOk:'Спасибо — «{n}» в очереди. Мы проверим в течение 2 рабочих дней и опубликуем с датой проверки. (Прототип: ничего не отправляется.)',
+ jH:'Карта пути пользователя',jP:'Шаги посетителя и владельца бизнеса на Astana Local: точка контакта на каждом шаге, что они чувствуют и какую проблему снимает шаг. Каждый этап ведёт к нужной части прототипа.',jV:'Посетитель',jB:'Владелец бизнеса',
+ stage:'Этап',touch:'Точка контакта',feel:'Ощущения',solved:'Какую проблему снимает',seeIt:'Показать →',
+ fbH:'Насколько полезен Astana Local?',fbP:'Один анонимный вопрос для пилота. Мы не собираем имена, телефоны и геолокацию.',fbQ:'Что добавить или исправить? (необязательно)',fbSend:'Отправить отзыв',fbTarget:'Цель пилота: средняя оценка 4,0 не менее чем по 40 ответам',
+ fbN:'Пример: уже {n} ответов · цель 40',fbPick:'Сначала выберите оценку от 1 до 5.',fbThanks:'Спасибо — ваш ответ учитывается в цели O3. (Прототип: хранится только в этом браузере.)',
+ bot:'Те же места в Telegram',botP:'Добавлен после защиты плана: бот для тех, у кого уже открыт Telegram. Выбирайте категорию, открывайте любое место на сайте и получайте каждую пятницу одно сообщение с бесплатными событиями выходных.',botTag:'Нажимайте кнопки в телефоне или откройте настоящего бота. Он показывает те же места, а его кнопки открывают каждое место здесь, на сайте.',botPlanned:'@AstanaEventsbot',botName:'Бот Astana Local',botOpenBtn:'Открыть бота в Telegram',inTg:'Получить в Telegram ↗',
+ botHi:'Привет! Я показываю проверенные места и бесплатные события Астаны.\nВыберите категорию:',botFree:'Бесплатно на выходных',botEvery:'Этот список будет приходить каждую пятницу.',botOpen:'открыть на сайте ↗',
+ aUpT:'Создайте аккаунт',aInT:'С возвращением',aSaveT:'Зарегистрируйтесь, чтобы сохранять места',aSub:'Бесплатно · займёт минуту',aSignUp:'Регистрация',aLogIn:'Вход',aRole:'Я…',aVis:' Гость или житель города — сохраняю места, получаю пятничную рассылку',aBus:' Владелец бизнеса — добавляю и обновляю свои места',
+ aName:'Имя',aEmail:'Email',aPass:'Пароль',aCons:' Я согласен с уведомлением о конфиденциальности: только email, удаляется по запросу (Закон № 94-V о персональных данных)',aNote:'Прототип: ничего не отправляется, пароль не сохраняется. Вход через Telegram — в планах.',aCreate:'Создать аккаунт',aCancel:'Отмена',
+ acHi:'Здравствуйте, {n} — {r}',rVis:'аккаунт посетителя',rBus:'бизнес-аккаунт',signOut:'Выйти',acNote:'Аккаунт прототипа — хранится только в этом браузере.',
+ savedH:'Сохранённые места ({n})',savedEmpty:'Нажмите ♡ на любом месте, чтобы сохранить его для поездки.',open:'Открыть',friH:'Пятничная рассылка бесплатных событий',viaTg:'В Telegram (@AstanaEventsbot)',viaEm:'На email {e}',uiLang:'Язык интерфейса',del:'Удалить аккаунт и данные',savedMsg:'Сохранено.',
+ myL:'Мои места',add:'+ Добавить место',stP:'На проверке',stOk:'Опубликовано',stR:'Пора перепроверить',sent:'отправлено {t} · проверка в течение 2 рабочих дней',lastChk:'последняя проверка {t}',reqUpd:'Запросить изменение',
+ howLive:'Как ваше место появляется на сайте',hl1:'1. Вы отправляете или изменяете',hl2:'2. Мы сверяем с вашей страницей или звоним',hl2b:'≤ 2 рабочих дней',hl3:'3. Публикуем с датой проверки',hl4:'4. Во время пилота перепроверяем каждую неделю',
+ listNote:'',foot1:'Astana Local · Команда 2 · UP 113153 Управление проектами · прототип, декабрь 2026',foot2:'Хостинг в Казахстане · домен .kz · описания мест на RU и EN',
+ J:{v:[['Узнаёт','Видит QR-карточку на ресепшене хостела или пост в Instagram','QR-карточка · Instagram','Большие карты показывают одни и те же известные места'],['Ищет','Ищет «бесплатно» или категорию; видит у каждого места дату проверки','Поиск · фильтры','Разные часы работы на разных сайтах'],['Выбирает','Открывает место: часы, цена, адрес, автобус, доступность, дата проверки','Страница места','Страницы только на русском'],['Сохраняет','Сохраняет места для поездки; создаёт бесплатный аккаунт по email','♡ Сохранить · регистрация','Найденные места теряются'],['Посещает','Идёт; если что-то неверно — нажимает «Сообщить об ошибке»','Кнопка ошибки','Пришёл, а там закрыто'],['Возвращается','Получает пятничную рассылку в Telegram; оценивает сайт','Telegram-бот · отзыв','Непонятно, что идёт на выходных']],
+    b:[['Узнаёт','Узнаёт о сайте при нашем визите или по QR-карточке','Визит команды · QR','Не видно на фоне крупных заведений'],['Регистрируется','Создаёт бизнес-аккаунт за минуту','Регистрация (бизнес)','Длинные формы и платежи'],['Отправляет','Указывает часы, ссылку на свою страницу и описание','Форма для бизнеса','Нет своей страницы на английском'],['Проверка','Мы сверяем с его страницей или звоним в течение 2 рабочих дней','Статус: на проверке','Чужие неверные данные в сети'],['Опубликовано','Место появляется на сайте с датой проверки','Статус: опубликовано','Никто не знает, что оно открыто'],['Обновляет','Получает напоминание о перепроверке; запрашивает изменение часов','Запросить изменение','Старые часы остаются в сети']]}},
+kz:{nPlaces:'Орындар',nEvents:'Іс-шаралар',nBiz:'Бизнеске',nJourney:'Пайдаланушы жолы',nBot:'Telegram-бот',signIn:'Кіру',
+ h1:'Шағын орындар мен тегін іс-шаралар — осы аптада тексерілді',sub:'Үлкен карталарда көрінбейтін Астана. Әр орын мекеменің өз парақшасымен салыстырылып, соңғы тексерілген күні көрсетіледі.',
+ searchPh:'Мұражайлар, кафелер, тегін концерттер…',go:'Іздеу',stList:'тексерілген орын',stLang:'тіл',stWeekly:'Апта сайын',stRe:'қайта тексеру',
+ places:'Қайда баруға болады',all:'Барлығы',freeOnly:'Тек тегін',free:'Тегін',checked:'Тексерілді',sampleL:'Прототипке арналған мысалдар — атаулар, уақыт пен күндер шартты.',empty:'Ештеңе табылмады — басқа сөзді немесе санатты таңдаңыз.',
+ cat_museum:'Мұражайлар',cat_food:'Кафелер',cat_park:'Саябақтар',cat_craft:'Қолөнер мен базарлар',cat_service:'Қызметтер',cat_other:'Басқа шағын бизнес',cat_event:'Іс-шара',
+ dAddr:'Мекенжай',dHours:'Жұмыс уақыты',dPrice:'Бағасы',dGet:'Қалай жетуге болады',dAcc:'Қолжетімділік',dLast:'Соңғы тексеру',dLang:'Тілдер',due:'қайта тексеру керек',bus:'Автобус',
+ mapNote:'Бұл тек сызба — нақты сайтта бағыт үшін 2ГИС сілтемесі болады.',official:'Ресми парақша ↗',save:'♡ Сақтау',saved:'♥ Сақталды',copy:'Сілтемені көшіру',report:'Қате туралы хабарлау',close:'Жабу',
+ copied:'Сілтеме көшірілді.',linkTxt:'Сілтеме:',reported:'Рақмет — контент жауаптысы бұл орынды 2 жұмыс күні ішінде қайта тексереді.',offMsg:'Нақты сайтта мұнда мекеменің өз парақшасы ашылады.',
+ howH:'Әр орынды қалай тексереміз',how1h:'Екі дереккөзді салыстырамыз',how1p:'Жұмыс уақыты мен бағасы мекеменің парақшасымен және 2ГИС-пен салыстырылады. Сәйкес келмесе — қоңырау шаламыз.',how2h:'Күнін қоямыз',how2p:'Әр орында соңғы тексерілген күні көрсетіледі. Жасыл — осы аптада, сары — қайта тексеру керек.',how3h:'Апта сайын қайта тексереміз',how3p:'Пилот кезінде әр орын апта сайын қайта тексеріледі, ал кездейсоқ 20 орынның дәлдігі бөлек тексеріледі.',how4h:'Иелері өздері жаңартады',how4p:'Бизнес иелері деректерін өздері жаңартады; әр өзгеріс 2 жұмыс күні ішінде тексеріледі.',
+ events:'Осы аптаның тегін іс-шаралары',evNote:'Іс-шара мысалдары. Нақты сайтта ұйымдастырушылар іс-шараны форма арқылы жібереді, әрқайсысы жариялау алдында тексеріледі.',noEv:'Бұл күні әзірге іс-шара жоқ.',freeEntry:'Кіру тегін',
+ days:['Дс','Сс','Ср','Бс','Жм','Сб','Жс'],
+ ev:['Барлығына арналған 5 км жүгіру','Студенттік фотокөрменің ашылуы','Кітапханада тегін джаз кеші','Ботаникалық бақта экскурсия','Қолөнер жәрмеңкесінің ашылуы','Қазақ үстел ойындары кездесуі'],
+ biz:'Шағын орныңыз бар ма? Деректеріңізді өзекті ұстаңыз',bizP:'Орныңызды немесе іс-шараңызды тегін қосыңыз. Әр өтінішті сіздің парақшаңызбен немесе телефон арқылы <b>2 жұмыс күні</b> ішінде тексеріп, тексерілген күнімен жариялаймыз.',bizTag:'Рейтинг, брондау және төлем жоқ. Сіздің ресми парақшаңызға және билеттер үшін Ticketon-ға сілтеме береміз.',
+ fName:'Орын немесе іс-шара атауы',fCat:'Санат',fHours:'Жұмыс уақыты немесе күні мен уақыты',fHoursPh:'мысалы, Сс–Жс 10:00–19:00',fLink:'Өз парақшаңызға немесе Instagram-ға сілтеме',fDesc:'Қысқаша сипаттама (RU немесе EN)',fSubmit:'Тексеруге жіберу',
+ fOk:'Рақмет — «{n}» кезекке қойылды. 2 жұмыс күні ішінде тексеріп, тексерілген күнімен жариялаймыз. (Прототип: ештеңе жіберілмейді.)',
+ jH:'Пайдаланушы жолының картасы',jP:'Келуші мен бизнес иесінің Astana Local-дағы қадамдары: әр қадамдағы байланыс нүктесі, сезімі және қадам шешетін мәселе. Әр кезең прототиптің тиісті бөліміне апарады.',jV:'Келуші',jB:'Бизнес иесі',
+ stage:'Кезең',touch:'Байланыс нүктесі',feel:'Сезімі',solved:'Шешілетін мәселе',seeIt:'Көрсету →',
+ fbH:'Astana Local қаншалықты пайдалы болды?',fbP:'Пилотқа арналған бір анонимді сұрақ. Аты-жөнді, телефонды және орналасқан жерді жинамаймыз.',fbQ:'Не қосу немесе түзету керек? (міндетті емес)',fbSend:'Пікір жіберу',fbTarget:'Пилот мақсаты: кемінде 40 жауап бойынша орташа баға 4,0',
+ fbN:'Мысал: қазір {n} жауап · мақсат 40',fbPick:'Алдымен 1-ден 5-ке дейін баға таңдаңыз.',fbThanks:'Рақмет — жауабыңыз O3 мақсатына есептеледі. (Прототип: тек осы браузерде сақталады.)',
+ bot:'Сол орындар Telegram-да',botP:'Жоспарды қорғаудан кейін қосылды: Telegram ашық тұратындарға арналған бот. Санатты таңдап, кез келген орынды сайтта ашып, әр жұма сайын демалыстағы тегін іс-шаралар туралы бір хабар алыңыз.',botTag:'Телефондағы батырмаларды басып көріңіз немесе нақты ботты ашыңыз. Ол сол орындарды көрсетеді, ал батырмалары әр орынды осы сайтта ашады.',botPlanned:'@AstanaEventsbot',botName:'Astana Local боты',botOpenBtn:'Ботты Telegram-да ашу',inTg:'Telegram-да алу ↗',
+ botHi:'Сәлем! Мен Астанадағы тексерілген орындар мен тегін іс-шараларды көрсетемін.\nСанатты таңдаңыз:',botFree:'Демалыста тегін',botEvery:'Бұл тізім әр жұма сайын келеді.',botOpen:'сайтта ашу ↗',
+ aUpT:'Аккаунт ашыңыз',aInT:'Қайта қош келдіңіз',aSaveT:'Орындарды сақтау үшін тіркеліңіз',aSub:'Тегін · бір минут алады',aSignUp:'Тіркелу',aLogIn:'Кіру',aRole:'Мен…',aVis:' Келуші немесе қала тұрғыны — орындарды сақтаймын, жұма сайынғы хабарды аламын',aBus:' Бизнес иесі — өз орындарымды қосамын және жаңартамын',
+ aName:'Аты',aEmail:'Email',aPass:'Құпиясөз',aCons:' Құпиялылық туралы ескертпемен келісемін: тек email, сұрау бойынша жойылады (Дербес деректер туралы № 94-V Заң)',aNote:'Прототип: ештеңе жіберілмейді, құпиясөз сақталмайды. Telegram арқылы кіру — жоспарда.',aCreate:'Аккаунт ашу',aCancel:'Бас тарту',
+ acHi:'Сәлеметсіз бе, {n} — {r}',rVis:'келуші аккаунты',rBus:'бизнес аккаунты',signOut:'Шығу',acNote:'Прототип аккаунты — тек осы браузерде сақталады.',
+ savedH:'Сақталған орындар ({n})',savedEmpty:'Сапарыңызға сақтау үшін кез келген орындағы ♡ белгісін басыңыз.',open:'Ашу',friH:'Жұма сайынғы тегін іс-шаралар хабары',viaTg:'Telegram-да (@AstanaEventsbot)',viaEm:'{e} поштасына',uiLang:'Интерфейс тілі',del:'Аккаунт пен деректерді жою',savedMsg:'Сақталды.',
+ myL:'Менің орындарым',add:'+ Орын қосу',stP:'Тексерілуде',stOk:'Жарияланды',stR:'Қайта тексеру керек',sent:'{t} жіберілді · 2 жұмыс күні ішінде тексеріледі',lastChk:'соңғы тексеру {t}',reqUpd:'Өзгерту сұрау',
+ howLive:'Орныңыз сайтқа қалай шығады',hl1:'1. Сіз жібересіз немесе өзгертесіз',hl2:'2. Парақшаңызбен салыстырамыз немесе қоңырау шаламыз',hl2b:'≤ 2 жұмыс күні',hl3:'3. Тексерілген күнімен жарияланады',hl4:'4. Пилот кезінде апта сайын қайта тексеріледі',
+ listNote:'Орындар туралы мәтін орыс және ағылшын тілдерінде беріледі.',foot1:'Astana Local · 2-команда · UP 113153 Жобаларды басқару · прототип, 2026 жылғы желтоқсан',foot2:'Қазақстанда хостинг · .kz домені · орын сипаттамалары RU және EN тілдерінде',
+ J:{v:[['Біледі','Хостел ресепшенінде QR-карточканы немесе Instagram-дағы постты көреді','QR-карточка · Instagram','Үлкен карталар бірдей танымал орындарды көрсетеді'],['Іздейді','«Тегін» немесе санатты іздейді; әр орынның тексерілген күнін көреді','Іздеу · сүзгілер','Әр сайтта жұмыс уақыты әртүрлі'],['Таңдайды','Орынды ашады: уақыты, бағасы, мекенжайы, автобус, қолжетімділік, тексеру күні','Орын парақшасы','Тек орыс тіліндегі парақшалар'],['Сақтайды','Сапарға орындарды сақтайды; email арқылы тегін аккаунт ашады','♡ Сақтау · тіркелу','Табылған орындар ұмытылады'],['Барады','Барады; бірдеңе дұрыс болмаса «Қате туралы хабарлау» басады','Қате батырмасы','Барса, есік жабық'],['Қайта оралады','Telegram-да жұма сайынғы хабарды алады; сайтты бағалайды','Telegram-бот · пікір','Демалыста не болатыны белгісіз']],
+    b:[['Біледі','Сайт туралы біздің сапарымыздан немесе QR-карточкадан біледі','Команда сапары · QR','Ірі мекемелердің жанында көрінбейді'],['Тіркеледі','Бір минутта бизнес аккаунтын ашады','Тіркелу (бизнес)','Ұзын формалар мен төлемдер'],['Жібереді','Жұмыс уақытын, өз парақшасына сілтемені және сипаттаманы қосады','Бизнес формасы','Өзінің ағылшынша парақшасы жоқ'],['Тексеріледі','2 жұмыс күні ішінде парақшасымен салыстырамыз немесе қоңырау шаламыз','Мәртебе: тексерілуде','Басқалар жариялаған қате деректер'],['Жарияланды','Орын тексерілген күнімен сайтқа шығады','Мәртебе: жарияланды','Ашық екенін ешкім білмейді'],['Жаңартады','Қайта тексеру туралы еске салу алады; уақыт өзгерсе өзгерту сұрайды','Өзгерту сұрау','Ескі уақыт желіде қалады']]}}};
+let lang='en';
+const t=(k,v)=>{let s=(T[lang][k]!==undefined&&T[lang][k]!=='')?T[lang][k]:(T.en[k]??k);if(v)for(const x in v)s=s.split('{'+x+'}').join(v[x]);return s};
+const LOC={en:'en-GB',ru:'ru-RU',kz:'kk-KZ'};
+const txtLang=()=>lang==='en'?'en':'ru'; // listings are written in RU and EN
+
+/* ---------- links between the site and the bot ---------- */
+const SITE_URL='https://sigmamoggerevery1.github.io/astana-local/';
+const BOT_USERNAME='AstanaEventsbot';
+const BOT_URL='https://t.me/'+BOT_USERNAME;
+
+/* ---------- data ---------- */
+const CAT=['museum','food','park','craft','service','other'];
+const CCOL={museum:'#7a4fa3',food:'#c0622f',park:'#2f8a5a',craft:'#b0832a',service:'#2a6f9a',other:'#5b6b78'};
+const L=[
+ {c:'museum',free:false,d:2,n:{en:'Museum of Modern Art',ru:'Музей современного искусства'},h:{en:'Tue–Sun 10:00–18:00',ru:'Вт–Вс 10:00–18:00'},p:{en:'1 000 KZT',ru:'1 000 ₸'},ds:{en:'Kazakh painting from the 1950s to today, in a quiet building off the main avenue.',ru:'Казахская живопись с 1950-х до наших дней в тихом здании рядом с главным проспектом.'}},
+ {c:'park',free:true,d:5,n:{en:'Botanical Garden walks',ru:'Прогулки по Ботаническому саду'},h:{en:'Daily 08:00–21:00',ru:'Ежедневно 08:00–21:00'},p:{en:'Free',ru:'Бесплатно'},ds:{en:'Paths by the lake; free guided walk on Saturdays at 11:00.',ru:'Дорожки у озера; бесплатная экскурсия по субботам в 11:00.'}},
+ {c:'craft',free:false,d:3,n:{en:'Dombyra workshop',ru:'Мастерская домбры'},h:{en:'Sat 12:00–15:00',ru:'Сб 12:00–15:00'},p:{en:'3 000 KZT',ru:'3 000 ₸'},ds:{en:'Watch instruments being made and try a first tune.',ru:'Можно посмотреть, как делают инструменты, и сыграть первую мелодию.'}},
+ {c:'food',free:false,d:9,n:{en:'Small tea house on the embankment',ru:'Маленькая чайхана на набережной'},h:{en:'Daily 09:00–23:00',ru:'Ежедневно 09:00–23:00'},p:{en:'From 800 KZT',ru:'От 800 ₸'},ds:{en:'Kazakh tea and baursaks; menu in RU and EN.',ru:'Казахский чай и баурсаки; меню на русском и английском.'}},
+ {c:'craft',free:true,d:1,n:{en:'Weekend crafts market',ru:'Ярмарка ремёсел выходного дня'},h:{en:'Sat–Sun 11:00–18:00',ru:'Сб–Вс 11:00–18:00'},p:{en:'Free entry',ru:'Вход свободный'},ds:{en:'Felt, ceramics and jewellery from local makers.',ru:'Войлок, керамика и украшения местных мастеров.'}},
+ {c:'park',free:true,d:4,n:{en:'Presidential Park evening run',ru:'Вечерняя пробежка в Президентском парке'},h:{en:'Wed 19:30',ru:'Ср 19:30'},p:{en:'Free',ru:'Бесплатно'},ds:{en:'Community 5 km run, all paces welcome.',ru:'Общий забег на 5 км, любой темп.'}},
+ {c:'museum',free:true,d:12,n:{en:'City library reading room',ru:'Читальный зал городской библиотеки'},h:{en:'Mon–Sat 10:00–20:00',ru:'Пн–Сб 10:00–20:00'},p:{en:'Free',ru:'Бесплатно'},ds:{en:"Wi-Fi, English shelf and a children's corner.",ru:'Wi-Fi, полка книг на английском и детский уголок.'}},
+ {c:'service',free:true,d:6,n:{en:'SIM card and tourist help desk',ru:'Стойка помощи туристам и SIM-карты'},h:{en:'Daily 09:00–21:00',ru:'Ежедневно 09:00–21:00'},p:{en:'Free advice',ru:'Бесплатная консультация'},ds:{en:'Help with local SIM cards, taxis and transport cards.',ru:'Помощь с местными SIM-картами, такси и транспортными картами.'}},
+ {c:'food',free:false,d:2,n:{en:'Steppe cuisine canteen',ru:'Столовая степной кухни'},h:{en:'Daily 11:00–22:00',ru:'Ежедневно 11:00–22:00'},p:{en:'From 2 500 KZT',ru:'От 2 500 ₸'},ds:{en:'Beshbarmak and kuyrdak at canteen prices.',ru:'Бешбармак и куырдак по ценам столовой.'}},
+ {c:'other',free:false,d:3,n:{en:'Family bakery near the bazaar',ru:'Семейная пекарня у базара'},h:{en:'Daily 07:00–20:00',ru:'Ежедневно 07:00–20:00'},p:{en:'From 300 KZT',ru:'От 300 ₸'},ds:{en:'Fresh tandyr bread and samsa; card payment accepted.',ru:'Свежий тандырный хлеб и самса; можно оплатить картой.'}},
+ {c:'other',free:false,d:8,n:{en:'Bicycle rental and repair',ru:'Прокат и ремонт велосипедов'},h:{en:'Tue–Sun 10:00–20:00',ru:'Вт–Вс 10:00–20:00'},p:{en:'From 1 500 KZT/h',ru:'От 1 500 ₸/ч'},ds:{en:'City bikes by the hour and quick repairs, near the embankment.',ru:'Городские велосипеды почасово и быстрый ремонт, рядом с набережной.'}},
+ {c:'other',free:false,d:4,n:{en:'Souvenir felt studio',ru:'Студия войлочных сувениров'},h:{en:'Mon–Sat 11:00–19:00',ru:'Пн–Сб 11:00–19:00'},p:{en:'From 2 000 KZT',ru:'От 2 000 ₸'},ds:{en:'Handmade felt gifts from a small family studio; English spoken.',ru:'Войлочные подарки ручной работы от небольшой семейной студии; говорят по-английски.'}}];
+const ADDR={en:['Kenesary St 40','Botanical Garden, Turan Ave','Kabanbay Batyr Ave 11','Ishim embankment, Kunayev St','Expo boulevard','Presidential Park, main gate','Abai Ave 14','Nurly Zhol station hall','Imanov St 9','Bazaar row, Pobedy Ave','Embankment pier 2','Saryarka Ave 6'],
+ ru:['ул. Кенесары, 40','Ботанический сад, пр. Туран','пр. Кабанбай батыра, 11','набережная Ишима, ул. Кунаева','бульвар ЭКСПО','Президентский парк, главный вход','пр. Абая, 14','вокзал Нурлы Жол','ул. Иманова, 9','торговый ряд, пр. Победы','причал на набережной, 2','пр. Сарыарка, 6']};
+const ACC={en:['Step-free entrance','Step-free paths','Stairs at entrance','Step-free entrance','Step-free','Step-free paths','Lift to all floors','Step-free','Step-free entrance','One step at door','Ramp to pier','Stairs at entrance'],
+ ru:['Вход без ступенек','Дорожки без ступенек','Лестница на входе','Вход без ступенек','Без ступенек','Дорожки без ступенек','Лифт на все этажи','Без ступенек','Вход без ступенек','Одна ступенька у двери','Пандус к причалу','Лестница на входе'],
+ kz:['Баспалдақсыз кіреберіс','Баспалдақсыз жолдар','Кіреберісте баспалдақ','Баспалдақсыз кіреберіс','Баспалдақсыз','Баспалдақсыз жолдар','Барлық қабатқа лифт','Баспалдақсыз','Баспалдақсыз кіреберіс','Есікте бір баспалдақ','Айлаққа пандус','Кіреберісте баспалдақ']};
+const BUS=['10, 12','21','32','40','LRT','7','18','—','4','22','46','1'];
+const E=[[2,'19:30',0,0],[3,'17:00',1,0],[4,'18:00',2,0],[5,'11:00',3,0],[5,'12:00',4,1],[6,'14:00',5,0]];
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const KZM=['қаң','ақп','нау','сәу','мам','мау','шіл','там','қыр','қаз','қар','жел'];
+const fmt=x=>lang==='kz'?x.getDate()+' '+KZM[x.getMonth()]:x.toLocaleDateString(LOC[lang],{day:'numeric',month:'short'});
+const day=d=>{const x=new Date();x.setDate(x.getDate()-d);return fmt(x)};
+const today=()=>new Date().toLocaleDateString(LOC[lang],{day:'numeric',month:'short'});
+const nm=x=>x.n[txtLang()],o=k=>document.getElementById(k);
+
+/* ---------- state ---------- */
+const ST='astanaLocalProto';let S={user:null,saved:[],subs:[],fb:[],lang:'en'};
+try{const v=JSON.parse(localStorage.getItem(ST)||'null');if(v)S={...S,...v}}catch(_){}
+const persist=()=>{try{localStorage.setItem(ST,JSON.stringify(S))}catch(_){}};
+let cat='all',freeOnly=false,q='',cur=-1,dsel=-1,jsel='v',star=0,mode='up';
+
+/* ---------- places ---------- */
+function drawCats(){o('cats').innerHTML=['all',...CAT].map(k=>`<button class="chip${k===cat?' on':''}" data-c="${k}">${k==='all'?t('all'):t('cat_'+k)}</button>`).join('')}
+o('cats').onclick=e=>{const b=e.target.closest('button');if(!b)return;cat=b.dataset.c;drawCats();draw()};
+o('freeOnly').onclick=()=>{freeOnly=!freeOnly;o('freeOnly').classList.toggle('on',freeOnly);draw()};
+o('sform').onsubmit=e=>{e.preventDefault();q=o('q').value.trim().toLowerCase();draw();o('places').scrollIntoView({behavior:'smooth'})};
+o('q').oninput=e=>{q=e.target.value.trim().toLowerCase();draw()};
+function draw(){
+  const r=L.map((x,i)=>({...x,i})).filter(x=>(cat==='all'||x.c===cat)&&(!freeOnly||x.free)&&(!q||[x.n.en,x.n.ru,x.ds.en,x.ds.ru,t('cat_'+x.c)].join(' ').toLowerCase().includes(q)));
+  o('grid').innerHTML=r.length?r.map(x=>{const sv=S.saved.includes(x.i);return `<div class="card"><button class="fav${sv?' on':''}" data-f="${x.i}" aria-label="${esc(t('save'))}: ${esc(nm(x))}">${sv?'♥':'♡'}</button><button class="open" data-i="${x.i}"><div class="pic" style="background:${CCOL[x.c]}">${esc(nm(x)[0])}</div><div class="b"><span class="tag">${t('cat_'+x.c)} · ${x.free?`<span class="free">${t('free')}</span>`:esc(x.p[txtLang()])}</span><h3 style="font-size:18px">${esc(nm(x))}</h3><span class="tag">${esc(x.h[txtLang()])}</span><span class="chk${x.d>7?' old':''}">${t('checked')} ${day(x.d)}</span></div></button></div>`}).join(''):`<div class="empty">${t('empty')}</div>`;
+  o('nList').textContent=L.length;
+}
+const toggleSave=i=>{i=+i;S.saved=S.saved.includes(i)?S.saved.filter(v=>v!==i):[...S.saved,i];persist();draw();renderAcct()};
+o('grid').onclick=e=>{const f=e.target.closest('.fav');if(f){if(!S.user){openAuth('up',t('aSaveT'));return}toggleSave(f.dataset.f);return}
+  const b=e.target.closest('.open');if(b)openListing(+b.dataset.i)};
+const dlg=o('dlg');
+function fillListing(){const i=cur,x=L[i];if(!x)return;const tl=txtLang();
+  o('dh').style.background=CCOL[x.c];o('dt').textContent=nm(x);o('dcat').textContent=t('cat_'+x.c);
+  o('dsave').textContent=S.saved.includes(i)?t('saved'):t('save');
+  const mx=60+((i*97)%280),my=30+((i*53)%60);
+  o('dmap').innerHTML=`<path d="M0 70 C120 40 240 100 400 60" stroke="#9cc3d2" stroke-width="10" fill="none"/><path d="M80 0 L120 120 M260 0 L300 120" stroke="#c8d6dc" stroke-width="6"/><circle cx="${mx}" cy="${my}" r="12" fill="${CCOL[x.c]}"/><circle cx="${mx}" cy="${my}" r="4" fill="#fff"/>`;
+  o('drows').innerHTML=[[t('dAddr'),ADDR[tl][i]],[t('dHours'),x.h[tl]],[t('dPrice'),x.p[tl]],[t('dGet'),BUS[i]==='LRT'?'LRT':BUS[i]==='—'?'Nurly Zhol':t('bus')+' '+BUS[i]],[t('dAcc'),ACC[lang][i]],[t('dLast'),day(x.d)+(x.d>7?' — '+t('due'):'')],[t('dLang'),'RU · EN']].map(([a,v])=>`<div class="row"><span>${esc(a)}</span><span>${esc(v)}</span></div>`).join('');
+  o('dtg').href=BOT_URL+'?start=place_'+(i+1);o('dtg').textContent=t('inTg');
+  o('ddesc').textContent=x.ds[tl]+(lang==='kz'?'  ('+t('listNote')+')':'')}
+function openListing(i){cur=i;fillListing();o('dmsg').textContent='';try{if(location.hash!=='#place-'+(i+1))history.replaceState(null,'','#place-'+(i+1))}catch(_){}try{dlg.showModal()}catch(_){dlg.setAttribute('open','')}}
+o('dclose').onclick=()=>dlg.close();
+dlg.addEventListener('close',()=>{try{if(/^#place-\d+$/.test(location.hash))history.replaceState(null,'',location.pathname+location.search)}catch(_){}});
+function fromHash(){const m=/^#place-(\d+)$/.exec(location.hash);if(m&&L[+m[1]-1]){if(!dlg.open||cur!==+m[1]-1)openListing(+m[1]-1)}}
+window.addEventListener('hashchange',fromHash);
+o('dlink').onclick=e=>{e.preventDefault();o('dmsg').textContent=t('offMsg')};
+o('dsave').onclick=()=>{if(!S.user){dlg.close();openAuth('up',t('aSaveT'));return}toggleSave(cur);o('dsave').textContent=S.saved.includes(cur)?t('saved'):t('save')};
+o('dcopy').onclick=async()=>{const u=SITE_URL+'#place-'+(cur+1);try{await navigator.clipboard.writeText(u);o('dmsg').textContent=t('copied')}catch(_){o('dmsg').textContent=t('linkTxt')+' '+u}};
+o('dreport').onclick=()=>{o('dmsg').textContent=t('reported')};
+
+/* ---------- events ---------- */
+function evs(){const dl=[-1,2,3,4,5,6];
+  o('days').innerHTML=dl.map(d=>`<button class="chip${d===dsel?' on':''}" data-d="${d}">${d<0?t('all'):t('days')[d]}</button>`).join('');
+  const r=E.filter(e=>dsel<0||e[0]===dsel);
+  o('evlist').innerHTML=r.length?r.map(e=>`<div class="ev"><span class="t">${t('days')[e[0]]} ${e[1]}</span><span><b>${esc(t('ev')[e[2]])}</b></span><span class="free p">${e[3]?t('freeEntry'):t('free')}</span></div>`).join(''):`<div class="empty">${t('noEv')}</div>`}
+o('days').onclick=e=>{const b=e.target.closest('button');if(!b)return;dsel=+b.dataset.d;evs()};
+
+/* ---------- business form ---------- */
+function drawBizCats(){o('bc').innerHTML=[...CAT.map(k=>`<option value="${k}">${t('cat_'+k)}</option>`),`<option value="event">${t('cat_event')}</option>`].join('')}
+o('bizf').onsubmit=e=>{e.preventDefault();const ok=o('ok');ok.style.display='block';const n=o('bn').value;
+  if(S.user&&S.user.role==='business'){S.subs.push({n,c:o('bc').value,st:'p',d:0});persist();renderAcct()}
+  ok.textContent=t('fOk',{n});e.target.reset()};
+
+/* ---------- auth & account ---------- */
+const auth=o('auth');
+function openAuth(m,title){mode=m;setMode();if(title)o('authT').textContent=title;try{auth.showModal()}catch(_){auth.setAttribute('open','')}}
+function setMode(){const up=mode==='up';document.querySelectorAll('#authTabs .chip').forEach(c=>c.classList.toggle('on',c.dataset.m===mode));
+  o('roleF').style.display=up?'grid':'none';o('nameL').style.display=up?'grid':'none';o('consL').style.display=up?'flex':'none';
+  o('authT').textContent=up?t('aUpT'):t('aInT');o('authGo').textContent=up?t('aCreate'):t('aLogIn')}
+o('authTabs').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;mode=b.dataset.m;setMode()};
+o('authX').onclick=()=>auth.close();
+o('authF').onsubmit=e=>{e.preventDefault();const em=o('ae').value.trim();
+  if(mode==='up'&&!o('ac').checked){o('ac').focus();return}
+  const role=mode==='up'?document.querySelector('[name=role]:checked').value:(S.lastRole||'visitor');
+  S.user={name:(o('an').value.trim()||em.split('@')[0]),email:em,role,tg:false,em:true};S.lastRole=role;
+  if(role==='business'&&!S.subs.length)S.subs=[{n:L[10].n[txtLang()],c:'other',st:'ok',d:8},{n:lang==='en'?'Spring bike tour (event)':'Весенний велотур (событие)',c:'event',st:'r',d:30}];
+  o('ap').value='';persist();auth.close();renderAcct();o('account').scrollIntoView({behavior:'smooth'})};
+o('acctBtn').onclick=()=>S.user?o('account').scrollIntoView({behavior:'smooth'}):openAuth('up');
+o('signOut').onclick=()=>{S.user=null;persist();renderAcct();window.scrollTo({top:0,behavior:'smooth'})};
+function renderAcct(){const a=o('account'),btn=o('acctBtn');
+  if(!S.user){a.classList.remove('on');btn.textContent=t('signIn');return}
+  a.classList.add('on');btn.textContent=S.user.name.split(' ')[0];
+  o('acH').textContent=t('acHi',{n:S.user.name,r:S.user.role==='business'?t('rBus'):t('rVis')});
+  const saved=S.saved.filter(i=>L[i]);
+  const savedP=`<div class="panel"><h3 style="font-size:18px">${t('savedH',{n:saved.length})}</h3>${saved.length?saved.map(i=>`<div class="li"><span><b>${esc(nm(L[i]))}</b><br><span class="tag">${esc(L[i].h[txtLang()])} · ${t('checked').toLowerCase()} ${day(L[i].d)}</span></span><button class="go" data-o="${i}">${t('open')}</button></div>`).join(''):`<p class="tag">${t('savedEmpty')}</p>`}</div>`;
+  const prefP=`<div class="panel"><h3 style="font-size:18px">${t('friH')}</h3>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="pTg" ${S.user.tg?'checked':''}> ${t('viaTg')}</label>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="pEm" ${S.user.em?'checked':''}> ${esc(t('viaEm',{e:S.user.email}))}</label>
+    <label>${t('uiLang')}<select id="pLang" style="border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);color:var(--ink)">${['kz','ru','en'].map(l=>`<option value="${l}" ${lang===l?'selected':''}>${l.toUpperCase()}</option>`).join('')}</select></label>
+    <button class="go" id="pDel">${t('del')}</button><p class="tag" id="pMsg" style="margin:0"></p></div>`;
+  const stl={p:['stP','p'],ok:['stOk','ok'],r:['stR','r']};
+  const bizP=`<div class="panel"><h3 style="font-size:18px">${t('myL')}</h3>${S.subs.map((x,k)=>`<div class="li"><span><b>${esc(x.n)}</b><br><span class="tag">${t(x.c==='event'?'cat_event':'cat_'+x.c)} · ${x.st==='p'?t('sent',{t:day(x.d||0)}):t('lastChk',{t:day(x.d||0)})}</span></span><span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="st ${stl[x.st][1]}">${t(stl[x.st][0])}</span>${x.st!=='p'?`<button class="go" data-u="${k}">${t('reqUpd')}</button>`:''}</span></div>`).join('')}
+    <button class="btn" id="newL" style="justify-self:start">${t('add')}</button></div>`;
+  const bizInfo=`<div class="panel"><h3 style="font-size:18px">${t('howLive')}</h3><div class="li"><span>${t('hl1')}</span><span class="st p">${t('stP')}</span></div><div class="li"><span>${t('hl2')}</span><span class="tag">${t('hl2b')}</span></div><div class="li"><span>${t('hl3')}</span><span class="st ok">${t('stOk')}</span></div><div class="li"><span>${t('hl4')}</span><span class="st r">${t('stR')}</span></div></div>`;
+  o('acBody').innerHTML=S.user.role==='business'?bizP+bizInfo:savedP+prefP;
+  if(S.user.role==='business'){o('newL').onclick=()=>{o('business').scrollIntoView({behavior:'smooth'});o('bn').focus({preventScroll:true})};
+    o('acBody').querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{const x=S.subs[+b.dataset.u];x.st='p';x.d=0;persist();renderAcct()})}
+  else{o('acBody').querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>openListing(+b.dataset.o));
+    ['pTg','pEm'].forEach(id=>o(id).onchange=()=>{S.user[id==='pTg'?'tg':'em']=o(id).checked;persist();o('pMsg').textContent=t('savedMsg')});
+    o('pLang').onchange=()=>setLang(o('pLang').value);
+    o('pDel').onclick=()=>{S={user:null,saved:[],subs:[],fb:S.fb,lang};persist();draw();renderAcct()}}
+}
+
+/* ---------- journey map ---------- */
+const JF={v:[35,60,75,70,80,90],b:[40,60,65,70,85,85]},JG={v:['places','places','places','account','places','bot'],b:['business','account','business','account','places','account']};
+function drawJ(){o('jmap').innerHTML=t('J')[jsel].map((s2,k)=>`<div class="stage"><span class="n">${t('stage')} ${k+1}</span><h3>${esc(s2[0])}</h3><p style="margin:0">${esc(s2[1])}</p><span class="lbl">${t('touch')}</span><span>${esc(s2[2])}</span><span class="lbl">${t('feel')}</span><div class="feel" role="img" aria-label="${JF[jsel][k]} / 100"><i style="width:${JF[jsel][k]}%"></i></div><span class="lbl">${t('solved')}</span><span class="tag">${esc(s2[3])}</span><button class="go" data-g="${JG[jsel][k]}">${t('seeIt')}</button></div>`).join('');
+  document.querySelectorAll('#jtabs .chip').forEach(c=>c.classList.toggle('on',c.dataset.j===jsel))}
+o('jtabs').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;jsel=b.dataset.j;drawJ()};
+o('jmap').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;const g=b.dataset.g;if(g==='account'&&!S.user){openAuth('up');return}o(g).scrollIntoView({behavior:'smooth'})};
+
+/* ---------- feedback ---------- */
+const stars=o('stars');
+stars.innerHTML=[1,2,3,4,5].map(n=>`<button type="button" data-s="${n}" aria-label="${n} / 5">${n}</button>`).join('');
+stars.onclick=e=>{const b=e.target.closest('button');if(!b)return;star=+b.dataset.s;stars.querySelectorAll('button').forEach(x=>x.classList.toggle('on',+x.dataset.s<=star))};
+const base=[26,109.2];
+function fbStats(){const n=base[0]+S.fb.length,sum=base[1]+S.fb.reduce((a,b)=>a+b,0),avg=sum/n;
+  o('fbavg').textContent=avg.toLocaleString(LOC[lang],{minimumFractionDigits:1,maximumFractionDigits:1});o('fbbar').style.width=(avg/5*100)+'%';o('fbn').textContent=t('fbN',{n})}
+o('fbf').onsubmit=e=>{e.preventDefault();const ok=o('fbok');ok.style.display='block';
+  if(!star){ok.textContent=t('fbPick');return}S.fb.push(star);persist();fbStats();ok.textContent=t('fbThanks');star=0;stars.querySelectorAll('button').forEach(x=>x.classList.remove('on'));o('fbt').value=''};
+
+/* ---------- bot preview ---------- */
+const msgs=o('msgs'),kb=o('kb');
+const say=(s2,me)=>{const d=document.createElement('div');d.className='m'+(me?' me':'');d.textContent=s2;msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight};
+function botReset(){msgs.innerHTML='';say(t('botHi'));kb.innerHTML=[...CAT.map(k=>`<button data-k="${k}">${t('cat_'+k)}</button>`),`<button data-k="free">${t('botFree')}</button>`].join('')}
+kb.onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;say(b.textContent,true);
+  if(k==='free'){say(t('botFree')+':\n'+E.filter(x=>x[0]>=5).map(x=>`• ${t('days')[x[0]]} ${x[1]} — ${t('ev')[x[2]]}`).join('\n')+'\n\n'+t('botEvery'));return}
+  const r=L.filter(x=>x.c===k);say(t('cat_'+k)+':\n'+r.map(x=>`• ${nm(x)} — ${x.free?t('free').toLowerCase():x.p[txtLang()]}\n  ${t('checked').toLowerCase()} ${day(x.d)} · ${t('botOpen')}`).join('\n'))};
+
+/* ---------- language switch ---------- */
+function setLang(l){lang=T[l]?l:'en';S.lang=lang;persist();
+  document.documentElement.lang={en:'en',ru:'ru',kz:'kk'}[lang];
+  document.querySelectorAll('.lang button').forEach(b=>b.classList.toggle('on',b.dataset.l===lang));
+  document.querySelectorAll('[data-t]').forEach(el=>el.textContent=t(el.dataset.t));
+  document.querySelectorAll('[data-th]').forEach(el=>el.innerHTML=t(el.dataset.th));
+  document.querySelectorAll('[data-tp]').forEach(el=>el.placeholder=t(el.dataset.tp));
+  o('q').setAttribute('aria-label',t('go'));
+  drawCats();draw();evs();drawBizCats();setMode();renderAcct();drawJ();fbStats();botReset();
+  if(dlg.open)fillListing()}
+document.querySelector('.lang').onclick=e=>{const b=e.target.closest('button');if(b)setLang(b.dataset.l)};
+o('botLink').href=BOT_URL;o('botHandle').textContent='@'+BOT_USERNAME;
+setLang(S.lang||'en');
+fromHash();
+}
+</script>
+</body>
+</html>
